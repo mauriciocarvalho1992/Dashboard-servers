@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Zabbix - SEAP MA</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --success-color: #2ecc71;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --light-color: #ecf0f1;
+            --dark-color: #34495e;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, var(--primary-color), #1a2530);
+            color: white;
+            padding: 20px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border-bottom: 4px solid var(--secondary-color);
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        h1 {
+            font-size: 1.8rem;
+            display: flex;
+            align-items: center;
+        }
+        
+        h1 i {
+            margin-right: 10px;
+            color: var(--secondary-color);
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            background: rgba(255,255,255,0.1);
+            padding: 8px 15px;
+            border-radius: 20px;
+        }
+        
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .status-online {
+            background-color: var(--success-color);
+        }
+        
+        .status-warning {
+            background-color: var(--warning-color);
+        }
+        
+        .status-offline {
+            background-color: var(--danger-color);
+        }
+        
+        .dashboard-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .online { color: var(--success-color); }
+        .warning { color: var(--warning-color); }
+        .critical { color: var(--danger-color); }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .server-card {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            padding: 20px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border-left: 4px solid var(--secondary-color);
+        }
+        
+        .server-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .server-card.critical {
+            border-left-color: var(--danger-color);
+        }
+        
+        .server-card.warning {
+            border-left-color: var(--warning-color);
+        }
+        
+        .server-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+        
+        .server-name {
+            font-weight: 600;
+            font-size: 1.2rem;
+        }
+        
+        .server-domain {
+            font-size: 0.8rem;
+            color: #666;
+            margin-top: 3px;
+        }
+        
+        .server-status {
+            font-size: 0.8rem;
+            padding: 4px 10px;
+            border-radius: 20px;
+            color: white;
+        }
+        
+        .status-ok {
+            background-color: var(--success-color);
+        }
+        
+        .status-warning {
+            background-color: var(--warning-color);
+        }
+        
+        .status-critical {
+            background-color: var(--danger-color);
+        }
+        
+        .server-info {
+            margin-bottom: 15px;
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        
+        .info-label {
+            font-weight: 500;
+            color: #666;
+        }
+        
+        .info-value {
+            font-weight: 600;
+        }
+        
+        .metrics {
+            margin-top: 15px;
+        }
+        
+        .metric {
+            margin-bottom: 12px;
+        }
+        
+        .metric-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background-color: #eee;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        
+        .cpu-fill {
+            background-color: var(--secondary-color);
+        }
+        
+        .memory-fill {
+            background-color: var(--success-color);
+        }
+        
+        .disk-fill {
+            background-color: var(--warning-color);
+        }
+        
+        .network-fill {
+            background-color: var(--primary-color);
+        }
+        
+        .alert {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+        }
+        
+        .alert i {
+            margin-right: 5px;
+        }
+        
+        .filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-btn {
+            padding: 8px 15px;
+            background-color: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+        }
+        
+        .filter-btn i {
+            margin-right: 5px;
+        }
+        
+        .filter-btn.active {
+            background-color: var(--secondary-color);
+            color: white;
+            border-color: var(--secondary-color);
+        }
+        
+        .last-update {
+            text-align: right;
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .status-indicator {
+                margin-top: 10px;
+            }
+            
+            .filters {
+                flex-direction: column;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <h1><i class="fas fa-server"></i> Dashboard - Servers SEAP MA</h1>
+                <div class="status-indicator">
+                    <div class="status-dot status-online"></div>
+                    <span>Sistema de Monitoramento Ativo</span>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <div class="container">
+        <div class="dashboard-stats">
+            <div class="stat-card">
+                <div class="stat-label">Total de Servidores</div>
+                <div class="stat-value" id="total-servers">9</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Online</div>
+                <div class="stat-value online" id="online-servers">6</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Atenção</div>
+                <div class="stat-value warning" id="warning-servers">1</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Crítico</div>
+                <div class="stat-value critical" id="critical-servers">1</div>
+            </div>
+        </div>
+        
+        <div class="filters">
+            <button class="filter-btn active" data-filter="all">
+                <i class="fas fa-server"></i> Todos
+            </button>
+            <button class="filter-btn" data-filter="online">
+                <i class="fas fa-check-circle"></i> Online
+            </button>
+            <button class="filter-btn" data-filter="warning">
+                <i class="fas fa-exclamation-triangle"></i> Atenção
+            </button>
+            <button class="filter-btn" data-filter="critical">
+                <i class="fas fa-times-circle"></i> Crítico
+            </button>
+        </div>
+        
+        <div class="dashboard-grid" id="servers-container">
+            <!-- Os servidores serão inseridos aqui via JavaScript -->
+        </div>
+        
+        <div class="last-update" id="last-update">
+            Última atualização: <span id="update-time">Carregando...</span>
+        </div>
+    </div>
+
+    <script>
+        // Dados dos servidores (simulados - em produção viriam da API do Zabbix)
+        const servers = [
+            {
+                id: 1,
+                name: "Coyote",
+                domain: "coyote.seap.ma.br",
+                status: "online",
+                ip: "10.34.7.120",
+                os: "pfSense",
+                cpu: 45,
+                memory: 60,
+                disk: 75,
+                network: 120,
+                uptime: "15 dias",
+                services: ["Firewall Server"],
+                responseTime: 12
+            },
+            {
+                id: 2,
+                name: "Duck",
+                domain: "duck.seap.ma.br",
+                status: "online",
+                ip: "10.34.7.130",
+                os: "Server ESXi",
+                cpu: 45,
+                memory: 60,
+                disk: 65,
+                network: 120,
+                uptime: "7 dias",
+                services: ["Ad-02", "Velti"],
+                responseTime: 45
+            },
+            {
+                id: 3,
+                name: "Speedy",
+                domain: "speedy.seap.ma.br",
+                status: "online",
+                ip: "10.34.7.140",
+                os: "Server ESXi",
+                cpu: 30,
+                memory: 45,
+                disk: 40,
+                network: 80,
+                uptime: "22 dias",
+                services: ["Fs-01", "Velti Web"],
+                responseTime: 18
+            },
+            {
+                id: 4,
+                name: "Frangolino",
+                domain: "frangolino.seap.ma.br",
+                status: "Online",
+                ip: "10.34.7.150",
+                os: "Server ESXi",
+                cpu: 45,
+                memory: 60,
+                disk: 65,
+                network: 120,
+                uptime: "3 dias",
+                services: ["Ad-01", "domboat"],
+                responseTime: 18
+            },
+            {
+                id: 5,
+                name: "Mac Tosh",
+                domain: "mac-tosh.seap.ma.br",
+                status: "online",
+                ip: "10.34.7.160",
+                os: "Server ESXi",
+                cpu: 25,
+                memory: 35,
+                disk: 85,
+                network: 60,
+                uptime: "30 dias",
+                services: ["Dns", "Isa-Voip", "proxy"],
+                responseTime: 15
+            },
+            {
+                id: 6,
+                name: "Henery Halk",
+                domain: "henery-halk.seap.ma.br",
+                status: "online",
+                ip: "10.34.7.170",
+                os: "Server ESXi",
+                cpu: 40,
+                memory: 55,
+                disk: 50,
+                network: 70,
+                uptime: "18 dias",
+                services: ["defense", "srv-node-01"],
+                responseTime: 22
+            },
+            {
+                id: 7,
+                name: "Tweety",
+                domain: "tweety.seap.ma.br",
+                status: "online",
+                ip: "10.34.7.200",
+                os: "Server ESXi",
+                cpu: 35,
+                memory: 50,
+                disk: 45,
+                network: 90,
+                uptime: "12 dias",
+                services: ["srv-ntp", "nas-srv-fs-01"],
+                responseTime: 28
+            },
+            {
+                id: 8,
+                name: "Porky Pig",
+                domain: "porky-pig.seap.ma.br",
+                status: "online",
+                ip: "10.34.7.210",
+                os: "Server ESXi",
+                cpu: 20,
+                memory: 30,
+                disk: 35,
+                network: 25,
+                uptime: "8 dias",
+                services: ["srv-fs-02", "srv-rustdesk"],
+                responseTime: 19
+            },
+            {
+                id: 9,
+                name: "Frajola",
+                domain: "frajola.seap.ma.br",
+                status: "online",
+                ip: "10.34.7.110",
+                os: "Server ESXi",
+                cpu: 20,
+                memory: 30,
+                disk: 35,
+                network: 25,
+                uptime: "8 dias",
+                services: ["null"],
+                responseTime: 19
+            }
+        ];
+
+        // Função para atualizar estatísticas
+        function updateStats() {
+            const total = servers.length;
+            const online = servers.filter(s => s.status === 'online').length;
+            const warning = servers.filter(s => s.status === 'warning').length;
+            const critical = servers.filter(s => s.status === 'critical').length;
+            
+            document.getElementById('total-servers').textContent = total;
+            document.getElementById('online-servers').textContent = online;
+            document.getElementById('warning-servers').textContent = warning;
+            document.getElementById('critical-servers').textContent = critical;
+        }
+
+        // Função para renderizar os servidores
+        function renderServers(filter = 'all') {
+            const container = document.getElementById('servers-container');
+            container.innerHTML = '';
+            
+            const filteredServers = filter === 'all' 
+                ? servers 
+                : servers.filter(server => server.status === filter);
+            
+            filteredServers.forEach(server => {
+                const serverCard = document.createElement('div');
+                serverCard.className = `server-card ${server.status === 'critical' ? 'critical' : server.status === 'warning' ? 'warning' : ''}`;
+                serverCard.setAttribute('data-status', server.status);
+                
+                // Determinar classe de status
+                let statusClass = '';
+                let statusText = '';
+                if (server.status === 'online') {
+                    statusClass = 'status-ok';
+                    statusText = 'Online';
+                } else if (server.status === 'warning') {
+                    statusClass = 'status-warning';
+                    statusText = 'Atenção';
+                } else if (server.status === 'critical') {
+                    statusClass = 'status-critical';
+                    statusText = 'Crítico';
+                }
+                
+                // Verificar se há alertas
+                const hasAlerts = server.cpu > 80 || server.memory > 85 || server.disk > 90 || server.responseTime > 100;
+                
+                serverCard.innerHTML = `
+                    <div class="server-header">
+                        <div>
+                            <div class="server-name">${server.name}</div>
+                            <div class="server-domain">${server.domain}</div>
+                        </div>
+                        <div class="server-status ${statusClass}">${statusText}</div>
+                    </div>
+                    <div class="server-info">
+                        <div class="info-row">
+                            <span class="info-label">IP:</span>
+                            <span class="info-value">${server.ip}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Sistema:</span>
+                            <span class="info-value">${server.os}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Uptime:</span>
+                            <span class="info-value">${server.uptime}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Tempo de Resposta:</span>
+                            <span class="info-value">${server.responseTime} ms</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Serviços:</span>
+                            <span class="info-value">${server.services.join(', ')}</span>
+                        </div>
+                    </div>
+                    <div class="metrics">
+                        <div class="metric">
+                            <div class="metric-label">
+                                <span>CPU</span>
+                                <span>${server.cpu}%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill cpu-fill" style="width: ${server.cpu}%"></div>
+                            </div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">
+                                <span>Memória</span>
+                                <span>${server.memory}%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill memory-fill" style="width: ${server.memory}%"></div>
+                            </div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">
+                                <span>Disco</span>
+                                <span>${server.disk}%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill disk-fill" style="width: ${server.disk}%"></div>
+                            </div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">
+                                <span>Rede</span>
+                                <span>${server.network} Mbps</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill network-fill" style="width: ${Math.min(server.network, 100)}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    ${hasAlerts ? '<div class="alert"><i class="fas fa-exclamation-triangle"></i> Atenção: Alto consumo de recursos</div>' : ''}
+                `;
+                
+                container.appendChild(serverCard);
+            });
+        }
+
+        // Função para atualizar o timestamp
+        function updateTimestamp() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('pt-BR');
+            const dateString = now.toLocaleDateString('pt-BR');
+            document.getElementById('update-time').textContent = `${dateString} ${timeString}`;
+        }
+
+        // Inicializar o dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            updateStats();
+            renderServers();
+            updateTimestamp();
+            
+            // Adicionar eventos aos filtros
+            document.querySelectorAll('.filter-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    // Remover classe active de todos os botões
+                    document.querySelectorAll('.filter-btn').forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+                    
+                    // Adicionar classe active ao botão clicado
+                    this.classList.add('active');
+                    
+                    // Aplicar filtro
+                    const filter = this.getAttribute('data-filter');
+                    renderServers(filter);
+                });
+            });
+            
+            // Atualizar dados a cada 30 segundos (simulação)
+            setInterval(() => {
+                // Em um sistema real, aqui você faria uma requisição para a API do Zabbix
+                console.log("Atualizando dados do Zabbix...");
+                
+                // Simulação de atualização de dados
+                servers.forEach(server => {
+                    // Variação aleatória pequena nos valores para simular mudanças
+                    server.cpu = Math.max(5, Math.min(95, server.cpu + (Math.random() * 10 - 5)));
+                    server.memory = Math.max(10, Math.min(98, server.memory + (Math.random() * 10 - 5)));
+                    server.disk = Math.max(15, Math.min(95, server.disk + (Math.random() * 5 - 2.5)));
+                    server.network = Math.max(5, Math.min(150, server.network + (Math.random() * 20 - 10)));
+                    server.responseTime = Math.max(5, Math.min(500, server.responseTime + (Math.random() * 30 - 15)));
+                    
+                    // Atualizar status baseado nos valores
+                    if (server.cpu > 90 || server.memory > 95 || server.disk > 95 || server.responseTime > 300) {
+                        server.status = 'critical';
+                    } else if (server.cpu > 80 || server.memory > 85 || server.disk > 90 || server.responseTime > 100) {
+                        server.status = 'warning';
+                    } else {
+                        server.status = 'online';
+                    }
+                });
+                
+                // Re-renderizar com os dados atualizados
+                updateStats();
+                const activeFilter = document.querySelector('.filter-btn.active').getAttribute('data-filter');
+                renderServers(activeFilter);
+                updateTimestamp();
+            }, 30000);
+        });
+    </script>
+</body>
+</html>

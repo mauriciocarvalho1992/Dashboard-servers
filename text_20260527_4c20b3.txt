@@ -1,0 +1,7 @@
+zabbix-dashboard/
+│
+├── app.py                 # Back-end Flask
+├── requirements.txt      # Dependências Python
+├── render.yaml           # Configuração do deploy (opcional)
+└── templates/
+    └── index.html        # Seu HTML (modificado)
